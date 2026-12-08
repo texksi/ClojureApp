@@ -114,6 +114,11 @@
        (group-by #(subs (:ts %) 0 4))
        (map #(vec [(first %) (top-10-artists (second %))]))))
 
+(defn top-tracks-by-year [data]
+  (->> data
+       (group-by #(subs (:ts %) 0 4))
+       (map #(vec [(first %) (top-10-tracks (second %))]))))
+
 (defn artist-listening-by-year [data artist]
   (->> data
        (filter #(= artist (:master_metadata_album_artist_name %)))
@@ -136,3 +141,54 @@
        (map #(vec [(first %) (skip-rate (second %))]))
        (sort-by second)
        reverse))
+
+(defn most-skipped-tracks [data]
+  (->> data
+       (filter #(true? (:skipped %)))
+       (group-by (juxt :master_metadata_track_name
+                       :master_metadata_album_artist_name))
+       (map #(vec [(first %) (count (second %))]))
+       (sort-by second)
+       reverse
+       (take 10)))
+
+(defn skip-rate-by-track [data]
+  (->> data
+       (group-by (juxt :master_metadata_track_name
+                       :master_metadata_album_artist_name))
+       (filter #(>= (count (second %)) 30))
+       (map #(vec [(first %) (skip-rate (second %))]))
+       (sort-by second)
+       reverse))
+
+(defn skip-rate-by-shuffle [data]
+  (->> data
+       (group-by :shuffle)
+       (map #(vec [(first %) (skip-rate (second %))]))))
+
+(defn skip-rate-by-hour [data]
+  (->> data
+       (group-by #(get-local-hour (:ts %)))
+       (map #(vec [(first %) (skip-rate (second %))]))
+       (sort-by first)))
+
+(defn reason-end-counts [data]
+  (->> data
+       (group-by :reason_end)
+       (map #(vec [(first %) (count (second %))]))
+       (sort-by second)
+       reverse))
+
+(defn skipped-by-reason [data]
+  (->> data
+       (filter #(true? (:skipped %)))
+       (group-by :reason_end)
+       (map #(vec [(first %) (count (second %))]))
+       (sort-by second)
+       reverse))
+
+(defn skip-rate-by-day-of-week [data]
+  (->> data
+       (group-by #(get-day-of-week (:ts %)))
+       (map #(vec [(first %) (skip-rate (second %))]))
+       (sort-by first)))
